@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>U.S. Population Proportional Symbol Map</title>
+  <meta name="viewport" content="initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: sans-serif;
+    }
+
+    #map {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    h1 {
+      position: absolute;
+      left: 50px;
+      top: 10px;
+      padding: 8px 2%;
+      margin: 0;
+      background: rgba(255,121,0,0.8);
+      box-shadow: 0 0 15px rgba(0,0,0,0.2);
+      border-radius: 3px;
+      color: whitesmoke;
+      font-size: 1.5em;
+      z-index: 800;
+    }
+
+    /* Legend */
+    .legend {
+      position: absolute;
+      bottom: 90px;
+      left: 10px;
+      z-index: 800;
+      background: rgba(255, 255, 255, 0.85);
+      padding: 6px;
+      border-radius: 5px;
+      box-shadow: 0 0 5px rgba(0,0,0,0.2);
+      font-size: 12px;
+      text-align: center;
+      line-height: 1.2em;
+    }
+
+    .legend-title {
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+
+    .legend-circle {
+      display: block;
+      margin: 4px auto;
+      border-radius: 50%;
+      background: #ff7900;
+      opacity: 0.6;
+      border: 1px solid #333;
+    }
+
+    .description {
+      position: absolute;
+      bottom: 10px;
+      right: 10px; 
+      left: auto;
+      width: 240px;
+      background: rgba(255, 255, 255, 0.8);
+      padding: 10px;
+      border-radius: 5px;
+      box-shadow: 0 0 5px rgba(0,0,0,0.2);
+      font-size: 14px;
+      line-height: 1.4em;
+      z-index: 800;
+    }
+
+    .legend div {
+      margin-bottom: 3px;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="map"></div>
+  <h1>United States Population Estimates, 2019</h1>
+  <div class="legend" id="legend"></div>
+  <div class="description">
+    <strong>About this Map:</strong><br>
+    This proportional symbol map shows 2019 U.S. state population estimates.
+    Larger circles represent higher population sizes.<br><br>
+    <em>Thank you for viewing!</em>
+  </div>
+
+  <!-- Libraries -->
+  <script src="https://code.jquery.com/jquery-2.1.4.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-ajax/2.1.0/leaflet.ajax.min.js"></script>
+
+  <script>
+    console.log("Map loaded!");
+
+    // Initialize map
+    var map = L.map('map', {
+      center: [39.5, -95.3],
+      zoom: 4
+    });
+
+    // Basemap
+    L.tileLayer('https://tiles.stadiamaps.com/tiles/stamen_toner_lite/{z}/{x}/{y}{r}.png', {
+      attribution: 'Map tiles by <a href="http://stamen.com">Stamen Design</a> via <a href="https://stadiamaps.com/">Stadia Maps</a> — Data © <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors'
+    }).addTo(map);
+
+    // Population scaling variables
+    var minValue = 578759; // smallest population (Wyoming)
+    var minRadius = 8;
+
+    // Circle scaling function
+    function calcRadius(val) {
+      return 1.0 * Math.pow(val / minValue, 0.5) * minRadius;
+    }
+
+    // Load GeoJSON
+    var states = L.geoJson.ajax("assets/data.geojson", {
+      attribution: 'Data: US Census Bureau, Map: Your Name',
+      pointToLayer: function (feature, latlng) {
+        return L.circleMarker(latlng, {
+          color: '#ff7900',
+          opacity: 1,
+          weight: 2,
+          fillColor: '#ff7900',
+          fillOpacity: 0.6,
+          radius: calcRadius(feature.properties.estimate)
+        }).on({
+          mouseover: function (e) {
+            this.setStyle({ color: 'blue', fillColor: 'blue' });
+            this.bindTooltip("<b>" + feature.properties.name + "</b><br>Population: " + feature.properties.estimate.toLocaleString()).openTooltip();
+          },
+          mouseout: function (e) {
+            this.setStyle({ color: '#ff7900', fillColor: '#ff7900' });
+            this.closeTooltip();
+          },
+          click: function (e) {
+            alert(feature.properties.name + "\nPopulation: " + feature.properties.estimate.toLocaleString());
+          }
+        });
+      }
+    }).addTo(map);
+
+    // Compact vertical legend
+    function createLegend() {
+      var legend = document.getElementById("legend");
+      legend.innerHTML = "<div class='legend-title'>Population</div>";
+
+      var populations = [500000, 5000000, 20000000, 40000000];
+
+      populations.forEach(function (p) {
+        var r = calcRadius(p) * 0.6; // smaller scale for display
+        legend.innerHTML +=
+          "<div class='legend-circle' style='width:" + (r * 2) + "px; height:" + (r * 2) + "px;'></div>" +
+          "<div>" + p.toLocaleString() + "</div>";
+      });
+    }
+
+    createLegend();
+
+    // Add a scale bar
+    L.control.scale({ position: 'bottomright' }).addTo(map);
+  </script>
+</body>
+</html>
